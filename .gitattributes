@@ -1,0 +1,4 @@
+# Keep every file in this tree LF on every OS: the Makefile, build.sh and the hash lists
+# break (or stop matching the recorded SHA-256 values) if a checkout converts them to CRLF.
+* text eol=lf
+*.elf binary

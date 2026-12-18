@@ -1,0 +1,137 @@
+{
+  "sdk": {
+    "url": "https://github.com/ps5-payload-dev/sdk/releases/latest/download/ps5-payload-sdk.zip",
+    "resolved_url": "https://release-assets.githubusercontent.com/github-production-release-asset/782879295/d38f9c17-5722-47a2-9077-40053e1a9aa8",
+    "sha256": "2993a69e52fea04a32bf1753318fc60b3f918ab635bdf946870e7d1849557bb2",
+    "bytes": 8839112
+  },
+  "compiler": [
+    {
+      "name": "clang-19_19.1.7-3+b1_amd64.deb",
+      "url": "https://deb.debian.org/debian/pool/main/l/llvm-toolchain-19/clang-19_19.1.7-3+b1_amd64.deb",
+      "bytes": 116584,
+      "sha256": "bbb74458d782b7792b61b0eed92746df5e6d033778c045cf8c2b3835b7c4efc4"
+    },
+    {
+      "name": "libclang-cpp19_19.1.7-3+b1_amd64.deb",
+      "url": "https://deb.debian.org/debian/pool/main/l/llvm-toolchain-19/libclang-cpp19_19.1.7-3+b1_amd64.deb",
+      "bytes": 13191148,
+      "sha256": "a7d2b6df51050834f6ea5c0d5e34869c2298b0bcdaa91eff17ba3db2cd545c47"
+    },
+    {
+      "name": "lld-19_19.1.7-3+b1_amd64.deb",
+      "url": "https://deb.debian.org/debian/pool/main/l/llvm-toolchain-19/lld-19_19.1.7-3+b1_amd64.deb",
+      "bytes": 1374952,
+      "sha256": "756a805e8811d527dd2b5417f016c9342b8631fa9c1ddcd56265c13ae33bf3a4"
+    },
+    {
+      "name": "llvm-19_19.1.7-3+b1_amd64.deb",
+      "url": "https://deb.debian.org/debian/pool/main/l/llvm-toolchain-19/llvm-19_19.1.7-3+b1_amd64.deb",
+      "bytes": 16385748,
+      "sha256": "0b1b7263f4f45e261099240fdbf00fc14b42b88410fd829e041bf83ea45866cb"
+    },
+    {
+      "name": "libclang-common-19-dev_19.1.7-3+b1_amd64.deb",
+      "url": "https://deb.debian.org/debian/pool/main/l/llvm-toolchain-19/libclang-common-19-dev_19.1.7-3+b1_amd64.deb",
+      "bytes": 739932,
+      "sha256": "4018e40e2d4144fe38c45822e68cca63c1bf6c7872c3073ebb262ad4b2f9b8bc"
+    }
+  ],
+  "test2_strip": {
+    "baseline_source_archive": "GarlicTransfer-main-Local-Oracle-Test1-Source.zip",
+    "baseline_binary_entry": "poc/local_worker/garlic-local-worker.elf",
+    "baseline_sha256": "1e55999186c0d9ae397c7f766744872f42b984b55b3f507f9418ed163c79e8d2",
+    "candidate_sha256": "c4729cc23228e9392cdf30a550817b24fa66880600ec1a74154d7015bd2e08ad",
+    "baseline_bytes": 245888,
+    "candidate_bytes": 214280,
+    "baseline_trailer": 32848,
+    "candidate_trailer": 1240,
+    "entrypoint": "0x12cdc",
+    "all_program_headers_identical": true,
+    "all_allocated_section_content_and_metadata_identical_except_name_table_offsets": [
+      ".text",
+      ".eh_frame_hdr",
+      ".eh_frame",
+      ".dynsym",
+      ".gnu.hash",
+      ".dynstr",
+      ".rela.dyn",
+      ".data.rel.ro",
+      ".got",
+      ".rodata",
+      ".init_array",
+      ".fini_array",
+      ".dynamic",
+      ".data",
+      ".bss"
+    ],
+    "load_segments": [
+      {
+        "index": 0,
+        "type": "PT_LOAD",
+        "offset": 16384,
+        "bytes": 113846,
+        "sha256": "406564302111aed0b9004d364def39c30da4d4cd170644dcdddcecd3c94d6cb9"
+      },
+      {
+        "index": 1,
+        "type": "PT_LOAD",
+        "offset": 131072,
+        "bytes": 65936,
+        "sha256": "27e10954bef9a23424d5cc2e4914b92e5a390db7ed50933c7c3eb6b81183f4a0"
+      },
+      {
+        "index": 2,
+        "type": "PT_LOAD",
+        "offset": 212992,
+        "bytes": 48,
+        "sha256": "e9b4d66dfb852d54427d7f39f33d422bf431b55882842e066e557fc373a529f0"
+      },
+      {
+        "index": 3,
+        "type": "PT_DYNAMIC",
+        "offset": 196608,
+        "bytes": 400,
+        "sha256": "2fbd5a619290c35f7254c4956ff2657700ca0fad50b59845ba491442c3e97c0a"
+      }
+    ],
+    "all_C_sources_identical_to_Test1": true,
+    "makefile_reproduced_candidate_byte_for_byte": true,
+    "portable_strip_command": "${PS5_PAYLOAD_SDK}/bin/prospero-strip --strip-all garlic-local-worker.elf",
+    "removed_sections": [
+      ".comment",
+      ".llvm_jump_table_sizes",
+      ".strtab",
+      ".symtab"
+    ],
+    "compatibility_hypothesis": "Reduced non-runtime trailing metadata may help loaders that stop reading after load segments; this is not a confirmed cause of the reported timeout."
+  },
+  "current_build": {
+    "binary_sha256": "69d553d2c24a9152bfed9e7dcdb843c85ff63748043f7f60aaf5b41e08740f4d",
+    "binary_bytes": 230672,
+    "sdk_version": "v0.50",
+    "sdk_archive_sha256": "2993a69e52fea04a32bf1753318fc60b3f918ab635bdf946870e7d1849557bb2",
+    "compiler": "Debian Clang/LLVM 19.1.7 (3+b1)",
+    "source_base_commit": "d68dba161a5f167234a83b76ee5e99914d8b266c",
+    "process_name": "GarlicWorker.elf",
+    "capabilities": [
+      "target_title_id",
+      "ps4",
+      "shutdown"
+    ],
+    "repeat_build_byte_identical": true,
+    "historical_test2_strip": "The earlier strip-only evidence below describes its recorded candidate SHA256, not this functional update.",
+    "shutdown_control_port": 9024,
+    "shutdown_protocol": "garlic-local-control-v1",
+    "local_version": "v1.6.6-local3",
+    "save_platforms": [
+      "ps5",
+      "ps4"
+    ],
+    "baseline_toolchain_reproduction": {
+      "binary_sha256": "16afabc222e24362ec47b95560c6b39c2bd242285cb6a662ecd57c91a5e6efac",
+      "binary_bytes": 230672,
+      "byte_identical": true
+    }
+  }
+}

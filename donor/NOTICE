@@ -1,0 +1,30 @@
+xeno-donor-worker (XenoDonor.elf)
+Copyright (C) XenoSaves (XENO KING) for the changes and additions listed in XENO-CHANGES.md.
+
+This directory is a modified copy of garlic-worker v1.7.9. The original work belongs to its authors:
+
+  garlic-worker
+  Original work by earthonion and contributors (upstream records no copyright line;
+  its licence is the GPL version 3 in the file LICENSE)
+  https://github.com/earthonion/garlic-worker   (commit 59dcf6472c31f0f48ac7976a38b34ac57521d416)
+  Credits recorded upstream (README.upstream.md):
+    @c0w-ar    for reverse engineering the PS5 save process
+    @hzhreal   for making HTOS
+    @Team-Alua for cecie.nim
+
+Based on GarlicTransfer / garlic-worker by earthonion (GPL-3.0), modified by XenoSaves.
+
+This program is free software: you can redistribute it and/or modify it under the terms of
+the GNU General Public License as published by the Free Software Foundation, version 3 of the
+License. It is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without
+even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. The full
+licence text is in the file LICENSE in this directory, unchanged from upstream.
+
+The upstream source files carry no per-file copyright header. Where this fork edits a file, it adds a
+short header with the attribution line above; unedited files are byte-identical to upstream after line
+endings are normalised to LF (UPSTREAM-SOURCES.json records both hashes, and
+tests/xeno-donor-provenance.test.js checks them).
+
+Corresponding source: this directory is the complete corresponding source of the ELF that
+../build-windows.ps1 (or "make" in this directory) produces. Anyone who receives that ELF is entitled
+to this source under the GPL; ../DONOR.md says where it is published.

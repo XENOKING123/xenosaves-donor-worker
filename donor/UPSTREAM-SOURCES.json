@@ -1,0 +1,260 @@
+{
+  "repository": "https://github.com/earthonion/garlic-worker",
+  "commit": "59dcf6472c31f0f48ac7976a38b34ac57521d416",
+  "version": "v1.7.9",
+  "note": "blob_sha256 is the SHA-256 of the file exactly as stored in the upstream git repository (CRLF line endings). lf_sha256 is the SHA-256 after converting CRLF to LF, which is how the files are stored in this directory (see .gitattributes). Upstream prebuilt ELF files are not copied and are not listed. The five upstream PS4 sources (src/ps4/*) are deliberately not shipped: see removed_not_shipped and XENO-CHANGES.md.",
+  "files": {
+    "LICENSE": {
+      "upstream_path": "LICENSE",
+      "blob_sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+      "lf_sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+      "bytes_lf": 35149
+    },
+    "Makefile.upstream": {
+      "upstream_path": "Makefile",
+      "blob_sha256": "e1b9da100c08c19c22e44f095be1afe3aef69577676112757bc2fa50dbe015cc",
+      "lf_sha256": "b1ba1290d670607a968272a75921edd689e12e086d2b8c677250cbb211a35311",
+      "bytes_lf": 1792
+    },
+    "README.upstream.md": {
+      "upstream_path": "README.md",
+      "blob_sha256": "b9b69dc43460913b7f8d94aaf72bde7346326ec72e70c5389a3579ecf24134cd",
+      "lf_sha256": "b9b69dc43460913b7f8d94aaf72bde7346326ec72e70c5389a3579ecf24134cd",
+      "bytes_lf": 397
+    },
+    "src/config.c": {
+      "upstream_path": "src/config.c",
+      "blob_sha256": "98141e9043e7ee4f1b47a9b25f7d975264202940880a067a359a4e27a5a1fefb",
+      "lf_sha256": "ffd9b6989e46269856c07676f86c85fc044d86038b604460008cd2d5ee92158a",
+      "bytes_lf": 4258
+    },
+    "src/config.h": {
+      "upstream_path": "src/config.h",
+      "blob_sha256": "18153db65b73e4a949304819bdf2b142376fbd91889e7d4411b05a0d346caa0e",
+      "lf_sha256": "be21cc2738bd5e234caa737d82f8b0601a39304d4993ee4901d961a2eaa6a871",
+      "bytes_lf": 458
+    },
+    "src/http.h": {
+      "upstream_path": "src/http.h",
+      "blob_sha256": "b245499560ed854aa22bbedbbe54ff12307c0731552a5b3a6a94ac452943647f",
+      "lf_sha256": "10a203877fabc1f62ba14c87caaf69424e2e906fadf3ca01aa8e15ce35a536c1",
+      "bytes_lf": 1584
+    },
+    "src/json.c": {
+      "upstream_path": "src/json.c",
+      "blob_sha256": "0921d74b718d1b3787004667a1fe713432173343f028c8cfc0e5fd08ede4c137",
+      "lf_sha256": "d7972136c743d5c11e5a3c5eb9bb20d7cc5752f96c836a6eda8e88c9b4d8e43a",
+      "bytes_lf": 3212
+    },
+    "src/json.h": {
+      "upstream_path": "src/json.h",
+      "blob_sha256": "75cf3e29de8e9722b181ac1a442a545297165a9bb8b268bd176296031bb28aaf",
+      "lf_sha256": "5a6773ab4b6c3a2f4273c4253459d13a0bd9f6f37addf159bb12de94d9a803ea",
+      "bytes_lf": 487
+    },
+    "src/killswitch.c": {
+      "upstream_path": "src/killswitch.c",
+      "blob_sha256": "79b851ebdab2a6814b378670f4b13d1f77cc38ba0fbdd80230aae705d38ba318",
+      "lf_sha256": "358c4b66e0eed93c967467d0608d5bff2d26425921b1f98b202add8fad9b2770",
+      "bytes_lf": 1608
+    },
+    "src/killswitch.h": {
+      "upstream_path": "src/killswitch.h",
+      "blob_sha256": "0ab9d38fbb2f60038211791f35394081523c69a7f636c0650e07c081c3527786",
+      "lf_sha256": "42d53bb50db11916a4173560729b35438ffdc83942629327b66715b78edd51c5",
+      "bytes_lf": 194
+    },
+    "src/log.c": {
+      "upstream_path": "src/log.c",
+      "blob_sha256": "0ca8fa2f0112d63a0ce9ccc16157b4ebee53cd67f23481ea48ce55ea361eeb9c",
+      "lf_sha256": "0ca8fa2f0112d63a0ce9ccc16157b4ebee53cd67f23481ea48ce55ea361eeb9c",
+      "bytes_lf": 3832
+    },
+    "src/log.h": {
+      "upstream_path": "src/log.h",
+      "blob_sha256": "735ae408e661f821d43b377f0839a9fce83cc61b1ed548c1b605b14ebae210a3",
+      "lf_sha256": "ea98386f0fce83e3e34f710851635b049a49674e17ddf9ca8f882eaed75df0b5",
+      "bytes_lf": 383
+    },
+    "src/ps5/chives.c": {
+      "upstream_path": "src/ps5/chives.c",
+      "blob_sha256": "f86033ff0e5b74697a28043729eed3efb143bdbf2631c65566c11843efdeb876",
+      "lf_sha256": "f86033ff0e5b74697a28043729eed3efb143bdbf2631c65566c11843efdeb876",
+      "bytes_lf": 15491
+    },
+    "src/ps5/chives.h": {
+      "upstream_path": "src/ps5/chives.h",
+      "blob_sha256": "550040daf41d7aaddc51d2d3abe8fc0625fbab7b252c134c54bceab650ea611b",
+      "lf_sha256": "550040daf41d7aaddc51d2d3abe8fc0625fbab7b252c134c54bceab650ea611b",
+      "bytes_lf": 1629
+    },
+    "src/ps5/chives_io.c": {
+      "upstream_path": "src/ps5/chives_io.c",
+      "blob_sha256": "84e8e3a26dbf19e55b5a218432567eedc0f9734eaa6034d25d8dcbc99add85b6",
+      "lf_sha256": "84e8e3a26dbf19e55b5a218432567eedc0f9734eaa6034d25d8dcbc99add85b6",
+      "bytes_lf": 11156
+    },
+    "src/ps5/chives_io.h": {
+      "upstream_path": "src/ps5/chives_io.h",
+      "blob_sha256": "898365149954be30f61df8141cdcd736ff36c93cc0d6c01b04f35130dd57665e",
+      "lf_sha256": "898365149954be30f61df8141cdcd736ff36c93cc0d6c01b04f35130dd57665e",
+      "bytes_lf": 510
+    },
+    "src/ps5/common.h": {
+      "upstream_path": "src/ps5/common.h",
+      "blob_sha256": "7e4735eb5788422bf434ee50ee3a9171c4292f9bebe08c1fcaee066cc486e3c9",
+      "lf_sha256": "7e4735eb5788422bf434ee50ee3a9171c4292f9bebe08c1fcaee066cc486e3c9",
+      "bytes_lf": 152
+    },
+    "src/ps5/http.c": {
+      "upstream_path": "src/ps5/http.c",
+      "blob_sha256": "1da96796b2f8a6cc8ed310470e081ddd1d529dc836136b3d4f6b016cfad6a93c",
+      "lf_sha256": "746d619325ec963595caacc00ffa72ee46ea8aef49553061c9ab4d97d43a297f",
+      "bytes_lf": 14152
+    },
+    "src/ps5/internal/save_format.h": {
+      "upstream_path": "src/ps5/internal/save_format.h",
+      "blob_sha256": "cd4ace3fefd0c4bb067c16b3eb23c17dfff77b2b7808152700c774e140ff9e87",
+      "lf_sha256": "cd4ace3fefd0c4bb067c16b3eb23c17dfff77b2b7808152700c774e140ff9e87",
+      "bytes_lf": 1239
+    },
+    "src/ps5/main.c": {
+      "upstream_path": "src/ps5/main.c",
+      "blob_sha256": "8aeef30ed0608dac9fc5be81129c23f8e3ff6fde421a2dd4f86ed2735fbeea54",
+      "lf_sha256": "6e9a8ff01b24358ebf8538734d22ca201af2a963edc9ec921256ca04b75f48b0",
+      "bytes_lf": 2702
+    },
+    "src/ps5/metadata_layout.c": {
+      "upstream_path": "src/ps5/metadata_layout.c",
+      "blob_sha256": "74f9b26f696618a4e14ce7dcc901e5c077fb29b8d8a172f0323060f69992464d",
+      "lf_sha256": "74f9b26f696618a4e14ce7dcc901e5c077fb29b8d8a172f0323060f69992464d",
+      "bytes_lf": 4566
+    },
+    "src/ps5/metadata_layout.h": {
+      "upstream_path": "src/ps5/metadata_layout.h",
+      "blob_sha256": "51cbb610e59f2cb69c1a42865c97e5c292f72c48c524bbd2d8fec82b7f8b2537",
+      "lf_sha256": "51cbb610e59f2cb69c1a42865c97e5c292f72c48c524bbd2d8fec82b7f8b2537",
+      "bytes_lf": 659
+    },
+    "src/ps5/pfs_rebuild.c": {
+      "upstream_path": "src/ps5/pfs_rebuild.c",
+      "blob_sha256": "e2df94e27f51ffb8338e2024d1f8236ab371941c69716d79c2c7bf2160768986",
+      "lf_sha256": "e2df94e27f51ffb8338e2024d1f8236ab371941c69716d79c2c7bf2160768986",
+      "bytes_lf": 13307
+    },
+    "src/ps5/pfs_rebuild.h": {
+      "upstream_path": "src/ps5/pfs_rebuild.h",
+      "blob_sha256": "427ebf786e22fa642d86f0b0b26ee7a25aaf91e2fb45c152c0db9b859f5e38a4",
+      "lf_sha256": "427ebf786e22fa642d86f0b0b26ee7a25aaf91e2fb45c152c0db9b859f5e38a4",
+      "bytes_lf": 575
+    },
+    "src/ps5/savedata.c": {
+      "upstream_path": "src/ps5/savedata.c",
+      "blob_sha256": "faa680cc42c889ac2cd4d6e811b49ccb48c388d4a63e212fa1825940e4c72ba1",
+      "lf_sha256": "faa680cc42c889ac2cd4d6e811b49ccb48c388d4a63e212fa1825940e4c72ba1",
+      "bytes_lf": 35432
+    },
+    "src/ps5/savedata.h": {
+      "upstream_path": "src/ps5/savedata.h",
+      "blob_sha256": "894f701eb9fb147eace2f2e758b1cdcaeaac55548cc3703eda5a7f3bc6ed1025",
+      "lf_sha256": "46a5852ff220d84f8137a84ae65937948cb7ed5fe82889e5cea7793ec4cb97ec",
+      "bytes_lf": 6203
+    },
+    "src/ps5/worker.c": {
+      "upstream_path": "src/ps5/worker.c",
+      "blob_sha256": "1514668ffdf6ed0f01ea22513dcb7cfaacccab1e491d7efe10b78a9b77a0e637",
+      "lf_sha256": "1514668ffdf6ed0f01ea22513dcb7cfaacccab1e491d7efe10b78a9b77a0e637",
+      "bytes_lf": 95300
+    },
+    "src/sfo_account.h": {
+      "upstream_path": "src/sfo_account.h",
+      "blob_sha256": "2118a7918eb9ff1cacbc3d256f1348a07b5736abecf99b71295da5c03e0a0340",
+      "lf_sha256": "2118a7918eb9ff1cacbc3d256f1348a07b5736abecf99b71295da5c03e0a0340",
+      "bytes_lf": 3400
+    },
+    "src/tcp.c": {
+      "upstream_path": "src/tcp.c",
+      "blob_sha256": "51a3ac79b2fcc5f7a81e38b525b12af270913e2bf8ce11fc384fc1b76ae76a23",
+      "lf_sha256": "c20644a1e1aaf0a048d80ed8fdc71c1b57782e64310bb3a8b7c5f2e17d136eb7",
+      "bytes_lf": 3381
+    },
+    "src/tcp.h": {
+      "upstream_path": "src/tcp.h",
+      "blob_sha256": "7090742092c5012dc37377a9cc7d0c0687465a1e0f29b8f90c30f3cf54521d87",
+      "lf_sha256": "0167f52f3e9116507bb47741e618e12a14992291f53b6f42f356acd5e389ff41",
+      "bytes_lf": 1013
+    },
+    "src/util.c": {
+      "upstream_path": "src/util.c",
+      "blob_sha256": "79b6f854d7c8f4543d42beb4f490862a1df36d5553f1a91d08998729a8fa7f57",
+      "lf_sha256": "6c2e9fc5a712d7589450e66438fd6908e7d7d70802107986f9b4f3ba1475f31c",
+      "bytes_lf": 8464
+    },
+    "src/util.h": {
+      "upstream_path": "src/util.h",
+      "blob_sha256": "003e46543cb2a53d3123b7da65948ba19aa745130e3c96f89d1662aa8f41b672",
+      "lf_sha256": "a92fd56a5380f144fb2acc8f6ea5f5bbcbc08cda6ef723bcaacb47e1c22014ee",
+      "bytes_lf": 789
+    },
+    "src/worker.h": {
+      "upstream_path": "src/worker.h",
+      "blob_sha256": "90d36bf7c80378a21e32d80a20518a38e864ff8ab5bb6aaac5812f7d32584c4c",
+      "lf_sha256": "84ebd4c33d6014c2fb608e3c3596fe08744f98dd976318ec347f0d639a2c4c8f",
+      "bytes_lf": 269
+    },
+    "src/zip.c": {
+      "upstream_path": "src/zip.c",
+      "blob_sha256": "2014e77aee19182dba6d15e1419db1e9445520218f06382d184f1022b17b33b4",
+      "lf_sha256": "34d473c23723b54400e43dee4307fe99c922599610fef200b2d7aa6ff81fce43",
+      "bytes_lf": 13447
+    },
+    "src/zip.h": {
+      "upstream_path": "src/zip.h",
+      "blob_sha256": "c9cdfa94c7e988abab52b3d9fe337673e7abe5ad03a4c861df1d64cda6c79085",
+      "lf_sha256": "f0af7e1243c8388091300a22b956e9020d0a475818c5b3a763094d816e966b29",
+      "bytes_lf": 506
+    },
+    "tests/log_preinit_fd0.c": {
+      "upstream_path": "tests/log_preinit_fd0.c",
+      "blob_sha256": "3df2cb0a57a5bd320b53b690a9fff3afc100ef0d17171eb6c0d2727da2ad7e33",
+      "lf_sha256": "3df2cb0a57a5bd320b53b690a9fff3afc100ef0d17171eb6c0d2727da2ad7e33",
+      "bytes_lf": 1232
+    },
+    "tests/run_log_preinit_fd0.sh": {
+      "upstream_path": "tests/run_log_preinit_fd0.sh",
+      "blob_sha256": "5fe77a8ed0330fcc39c7d5ce1631d71ac7f70473cec03b359e6ab6925d6fdbda",
+      "lf_sha256": "5fe77a8ed0330fcc39c7d5ce1631d71ac7f70473cec03b359e6ab6925d6fdbda",
+      "bytes_lf": 364
+    }
+  },
+  "removed_not_shipped": {
+    "reason": "Upstream PS4 sources contain a self-update path that downloads an ELF from the server and writes it to the local loader on HTTP 426, and use a server-supplied job id in a path that is deleted recursively. They were never compiled by this fork and are not part of this tree. Hashes recorded so the removal can be checked against upstream.",
+    "files": {
+      "src/ps4/http.c": {
+        "upstream_path": "src/ps4/http.c",
+        "lf_sha256": "a8c370299dbbcdf8eb32cd4546a59bc9b6d2105fe54beb884e76389c72d4b8e9",
+        "bytes_lf": 13660
+      },
+      "src/ps4/main.c": {
+        "upstream_path": "src/ps4/main.c",
+        "lf_sha256": "0acd3cd27af30a826458d438dae41d791e272294fcd555f1cea6e44735faed84",
+        "bytes_lf": 3051
+      },
+      "src/ps4/savedata.c": {
+        "upstream_path": "src/ps4/savedata.c",
+        "lf_sha256": "23d9469970754d93597d5c83d901bca82311fef62c09d017156614ca356725c1",
+        "bytes_lf": 16766
+      },
+      "src/ps4/savedata.h": {
+        "upstream_path": "src/ps4/savedata.h",
+        "lf_sha256": "462415bc2eacc3b36d11658828151b337253d41c4922e99872efaca6b73e1dea",
+        "bytes_lf": 1670
+      },
+      "src/ps4/worker.c": {
+        "upstream_path": "src/ps4/worker.c",
+        "lf_sha256": "6268e9557c29b92aa3b18e7c942fd9f85f2c5634a70f249744ae7c60cc886c1f",
+        "bytes_lf": 44286
+      }
+    }
+  }
+}

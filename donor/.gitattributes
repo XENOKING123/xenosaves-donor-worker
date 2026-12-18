@@ -1,0 +1,3 @@
+# Keep every file in this tree LF on every OS (hash lists and the Makefile depend on it).
+* text eol=lf
+*.elf binary
