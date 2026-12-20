@@ -14,7 +14,7 @@ Based on GarlicTransfer / garlic-worker by earthonion (GPL-3.0), modified by Xen
 | --- | --- |
 | Project | `earthonion/garlic-worker` (the public volunteer worker for the Garlic save service) |
 | Commit used | `59dcf6472c31f0f48ac7976a38b34ac57521d416` ("Bump version to v1.7.9") |
-| Our version | `v1.7.9-xeno2` |
+| Our version | `v1.7.9-xeno3` |
 | Licence | GNU GPL version 3 (`LICENSE`, unchanged) |
 | Upstream prebuilt ELFs | `garlic-worker-ps5.elf`, `garlic-worker-ps4.elf`: deliberately NOT copied and never run |
 
@@ -63,7 +63,7 @@ and attribution) at the top; that is part of the counts above.
   audited local helper uses; upstream's Makefile does not strip).
 - No `WORKER_KEY := $(shell python3 ... secrets.token_hex)` line. Upstream baked a random key into every
   build; this build contains no key. The key comes from `config.ini`.
-- `WORKER_VERSION ?= v1.7.9-xeno2`.
+- `WORKER_VERSION ?= v1.7.9-xeno3`.
 - `XENO_SERVER_HOST ?=` (empty), `XENO_SERVER_PORT ?= 80`: compile-time DEFAULTS only. The `-D` for the host
   is added only when the variable is non-empty, so the default ELF contains no host name at all.
 - `XENO_LOG_STREAM ?= 0`; `=1` compiles in `-DXENO_ENABLE_LOG_STREAM` (see `main.c`).
@@ -143,6 +143,12 @@ and attribution) at the top; that is part of the counts above.
   was held by the server, so the worker asks again straight away; a faster one (an older server, or `longPollMaxSec` 0)
   is waited out for `pollInterval` as before. The 2 second pause after a finished job is gone for the same reason. The
   minimum `pollInterval` (10 seconds) is unchanged. The read timeout of the HTTP client is 30 seconds, longer than the hold.
+- v1.7.9-xeno3, faster transfers (the only change in that version, in `src/ps5/http.c`, `http_tcp_connect`): the socket gets
+  bigger send and receive buffers before `connect()` (the largest of 4, 2, 1 MiB, 512, 256 KB that the kernel accepts; a
+  refusal is ignored). Measured on the owner's console before this change: the input came down at about 1.2 MB/s and the
+  result went up at about 0.3 MB/s while a PC on the same line moved 8 MB/s and 3.7 MB/s to the same server, which is
+  what the default buffers (about 64 KB to receive, 32 KB to send) allow over a 70 ms round trip. NOT yet measured on a
+  console with the new buffers.
 - Unchanged: `version_at_least`, every job processor (`process_ppr_derive`, `process_decrypt`, `process_encrypt`,
   `process_resign`, `process_reregion`, `process_keyset`), PFS/SFO/chives handling, all HTTP paths, all JSON
   bodies, the upload protocol.
@@ -281,7 +287,8 @@ Outputs (in `ps5-worker/dist/`, not tracked by git; each has `.sha256`, `.build.
 
 | File | Bytes | SHA-256 |
 | --- | --- | --- |
-| `xeno-donor-worker.elf` (this directory, `v1.7.9-xeno2`, no compiled-in host) | 231656 | `41f31f8933748032d576374dd4563b57e6b941020f3decf59552769d92173895` |
+| `xeno-donor-worker.elf` (this directory, `v1.7.9-xeno3`, no compiled-in host) | 231656 | `833fe5cc421c80f65f44bb9cd4ce9fbd697cc377921be06afd3c8d48204b1795` |
+| `xeno-donor-worker.elf` (`v1.7.9-xeno2`, held polls, before the buffer change; still accepted by the app) | 231656 | `41f31f8933748032d576374dd4563b57e6b941020f3decf59552769d92173895` |
 | `xeno-donor-worker.elf` (`v1.7.9-xeno1`, the build before held polls; still accepted by the app) | 231656 | `8ebcace93e0209dc18a5e7a88b3e27204a3bd214e304a9836427a59a0cc632ee` |
 | `xeno-ps5-worker.elf` (the local helper in `ps5-worker/`, `v1.6.6-xeno1`, source unchanged) | 230672 | `c37c7f7cb07fb5c546c8d1dabe6b8efbc345edec4300a1b4e7025ece896aca55` |
 

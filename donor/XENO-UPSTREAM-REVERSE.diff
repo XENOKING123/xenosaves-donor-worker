@@ -173,7 +173,25 @@
  #include <stdio.h>
  #include <stdlib.h>
  #include <string.h>
-@@ -163,7 +156,7 @@
+@@ -76,17 +69,6 @@
+     setsockopt(sock, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
+     setsockopt(sock, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
+ 
+-    /* XenoSaves: bigger socket buffers, set before connect() so the TCP window can grow. With the console's default
+-     * buffers (about 64 KB to receive, 32 KB to send) a transfer to a server 70 ms away is capped near 1 MB/s down
+-     * and 0.4 MB/s up whatever the line can do. The largest size the kernel accepts is used; a refusal is ignored. */
+-    {
+-        static const int sizes[] = {4 * 1024 * 1024, 2 * 1024 * 1024, 1024 * 1024, 512 * 1024, 256 * 1024};
+-        for (unsigned i = 0; i < sizeof(sizes) / sizeof(sizes[0]); i++)
+-            if (setsockopt(sock, SOL_SOCKET, SO_RCVBUF, &sizes[i], sizeof(int)) == 0) break;
+-        for (unsigned i = 0; i < sizeof(sizes) / sizeof(sizes[0]); i++)
+-            if (setsockopt(sock, SOL_SOCKET, SO_SNDBUF, &sizes[i], sizeof(int)) == 0) break;
+-    }
+-
+     in_addr_t ip = resolve_host(host);
+     if (ip == INADDR_NONE) {
+         close(sock);
+@@ -174,7 +156,7 @@
                      "Host: %s\r\n",
                      method, path, host);
      pos += snprintf(hdr + pos, sizeof(hdr) - pos,

@@ -9,6 +9,8 @@ Based on GarlicTransfer / garlic-worker by earthonion (GPL-3.0), modified by Xen
 
 Version: `v1.7.9-xeno2` (a fork of garlic-worker v1.7.9, upstream commit `59dcf6472c31f0f48ac7976a38b34ac57521d416`). Since `v1.7.9-xeno1` the only change is that the worker asks a XenoSaves server to hold its "any work?" request open, so it takes a job the moment one exists instead of up to a minute later (see `donor/XENO-CHANGES.md`).
 
+Pre-release `v1.7.9-xeno3` (source in this repository, file attached to its own pre-release): the only change since `v1.7.9-xeno2` is bigger socket buffers in `src/ps5/http.c` (`http_tcp_connect`), because on the one console it was measured on, transfers to a server 70 ms away ran at about 1.2 MB/s down and 0.3 MB/s up with the default buffers. SHA-256 of that file: `833fe5cc421c80f65f44bb9cd4ce9fbd697cc377921be06afd3c8d48204b1795` (231656 bytes; built twice, same hash). It has not been run on a console yet, so the table below still describes `v1.7.9-xeno2`.
+
 Status: Tested live on one jailbroken PS5 (firmware 12.40) against one XenoSaves server on the same network: three PS5 save decrypt jobs ran through it and came back byte-identical to a trusted console, pause and revoke from the server stopped it at once, and it could be stopped and replaced afterwards. Not tested: encrypt or resign through a donor, files over 3 MB, other firmware versions, other consoles, TLS or the internet, long uptime.
 
 ## How it works, in plain words
