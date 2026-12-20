@@ -286,7 +286,15 @@
  #include <stdio.h>
  #include <stdlib.h>
  #include <string.h>
-@@ -33,28 +26,14 @@
+@@ -13,7 +6,6 @@
+ #include <fcntl.h>
+ #include <dirent.h>
+ #include <errno.h>
+-#include <time.h>
+ #include <signal.h>
+ #include <sys/stat.h>
+ #include <sys/sysctl.h>
+@@ -34,28 +26,14 @@
  #include "util.h"
  #include "log.h"
  
@@ -322,7 +330,7 @@
  
  static int version_at_least(const char *current, const char *required) {
      int current_major = 0, current_minor = 0, current_patch = 0;
-@@ -68,11 +47,93 @@
+@@ -69,11 +47,93 @@
      return current_patch >= required_patch;
  }
  
@@ -420,7 +428,21 @@
  }
  
  #define KEYSTONE_SIZE  0x400
-@@ -1915,10 +1976,14 @@
+@@ -1905,13 +1965,6 @@
+ 
+ #define CLEANUP_INTERVAL 25  /* Run periodic cleanup every N jobs */
+ 
+-/* XenoSaves: the "any work?" request asks the server to keep it open for up to this many seconds and to answer the moment a
+- * job exists, so a job is picked up at once instead of one poll interval later. The HTTP read timeout is 30 seconds. */
+-#define XENO_LONG_POLL_SECONDS 20
+-/* An empty answer that came after at least this many seconds was held by the server: ask again straight away. A faster one
+- * (an older server, or one with holding switched off) is waited out for one poll interval, as before. */
+-#define XENO_LONG_POLL_HELD_SECONDS 3
+-
+ static void worker_http_connection(worker_config_t *cfg, int worker_index) {
+     char thread_work_dir[MAX_PATH_LEN];
+     snprintf(thread_work_dir, sizeof(thread_work_dir), "%s/thread%d", cfg->work_dir, worker_index);
+@@ -1923,12 +1976,14 @@
  
      int jobs_since_cleanup = 0;
  
@@ -428,6 +450,8 @@
 -     * "/api/worker/next?platform=ps4" and treated jobs from that queue as PS4 saves. A donor
 -     * console is never offered the PS4 queue, so no PS4-queue job can be claimed here. */
 -    const char *poll_path = "/api/worker/next?platform=ps5";
+-    char poll_url[160];
+-    snprintf(poll_url, sizeof(poll_url), "%s&wait=%d", poll_path, XENO_LONG_POLL_SECONDS);
 +    /* Poll PS5 jobs first, then PS4 jobs. The PS5 worker can now process
 +     * both formats natively via /dev/pfsmgr ioctl 0xc0845302 (PS5 keys
 +     * embedded in image at 0x800; PS4 keys read from companion .bin file). */
@@ -439,23 +463,27 @@
  
      while (1) {
          http_response_t *resp = calloc(1, sizeof(*resp));
-@@ -1926,6 +1991,7 @@
+@@ -1936,9 +1991,9 @@
              sleep(cfg->poll_interval);
              continue;
          }
+-        time_t poll_started = time(NULL);
 +        const char *poll_path = poll_paths[next_platform_idx];
          int rc = http_get(cfg->server_host, cfg->server_port,
-                           poll_path, cfg->worker_key, resp);
+-                          poll_url, cfg->worker_key, resp);
++                          poll_path, cfg->worker_key, resp);
  
-@@ -1937,15 +2003,19 @@
+         if (rc < 0) {
+             garlic_log("[Garlic] Server unreachable, retrying in %ds\n", cfg->poll_interval);
+@@ -1948,15 +2003,19 @@
          }
  
          if (resp->status == 204 || resp->status == 404) {
--            /* No jobs queued: idle until the next poll. */
+-            /* No jobs queued. A server that held the request open already did the waiting: ask again at once. */
 +            /* No jobs for this platform — try the other platform on next tick.
 +             * Sleep only after we've polled BOTH and gotten nothing. */
              free(resp);
--            sleep(cfg->poll_interval);
+-            if (time(NULL) - poll_started < XENO_LONG_POLL_HELD_SECONDS) sleep(cfg->poll_interval);
 +            next_platform_idx = (next_platform_idx + 1) % 2;
 +            if (next_platform_idx == 0) sleep(cfg->poll_interval);
              continue;
@@ -471,7 +499,7 @@
              garlic_log("[Garlic] Server rejected worker as outdated (426). "
                         "Body: %.200s\n", resp->body);
              free(resp);
-@@ -1959,11 +2029,16 @@
+@@ -1970,11 +2029,16 @@
              garlic_log("[Garlic] Unexpected status %d from /next (%s)\n",
                         resp->status, poll_path);
              free(resp);
@@ -489,7 +517,7 @@
  
          /* Parse job */
          char job_id[64] = {0}, operation[32] = {0}, params[8192] = {0};
-@@ -1972,7 +2047,7 @@
+@@ -1983,7 +2047,7 @@
          json_get_object(resp->body, "params", params, sizeof(params));
          free(resp);
  
@@ -498,7 +526,7 @@
              garlic_log("[Garlic] Invalid job response\n");
              sleep(cfg->poll_interval);
              continue;
-@@ -1991,7 +2066,7 @@
+@@ -2002,7 +2066,7 @@
  
          /* Dispatch. PS5 worker handles both PS5 and PS4 jobs natively via
           * /dev/pfsmgr (mount, decrypt + encrypt both formats). */
@@ -507,7 +535,16 @@
          int result = -1;
          if (strcmp(operation, "ppr_derive") == 0) {
              pthread_mutex_lock(&g_ppr_mutex);
-@@ -2141,11 +2216,12 @@
+@@ -2050,7 +2114,7 @@
+             jobs_since_cleanup = 0;
+         }
+ 
+-        /* XenoSaves: no pause here (upstream slept 2 seconds): the next poll is held by the server until work exists. */
++        sleep(2); /* Brief pause before next poll */
+     }
+ }
+ 
+@@ -2152,11 +2216,12 @@
          char latest_version[32] = {0};
          json_get_string(resp, "latest_version", latest_version, sizeof(latest_version));
          if (latest_version[0] && !version_at_least(WORKER_VERSION, latest_version)) {
@@ -523,7 +560,7 @@
          }
  
          garlic_log("[TCP] Authenticated (save workers=%d)\n", cfg->save_workers);
-@@ -2180,7 +2256,7 @@
+@@ -2191,7 +2256,7 @@
              json_get_string(resp, "operation", operation, sizeof(operation));
              json_get_object(resp, "params", params, sizeof(params));
  

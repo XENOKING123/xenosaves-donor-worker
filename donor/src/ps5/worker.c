@@ -13,6 +13,7 @@
 #include <fcntl.h>
 #include <dirent.h>
 #include <errno.h>
+#include <time.h>
 #include <signal.h>
 #include <sys/stat.h>
 #include <sys/sysctl.h>
@@ -1904,6 +1905,13 @@ static int process_keyset(worker_config_t *cfg, const char *job_id,
 
 #define CLEANUP_INTERVAL 25  /* Run periodic cleanup every N jobs */
 
+/* XenoSaves: the "any work?" request asks the server to keep it open for up to this many seconds and to answer the moment a
+ * job exists, so a job is picked up at once instead of one poll interval later. The HTTP read timeout is 30 seconds. */
+#define XENO_LONG_POLL_SECONDS 20
+/* An empty answer that came after at least this many seconds was held by the server: ask again straight away. A faster one
+ * (an older server, or one with holding switched off) is waited out for one poll interval, as before. */
+#define XENO_LONG_POLL_HELD_SECONDS 3
+
 static void worker_http_connection(worker_config_t *cfg, int worker_index) {
     char thread_work_dir[MAX_PATH_LEN];
     snprintf(thread_work_dir, sizeof(thread_work_dir), "%s/thread%d", cfg->work_dir, worker_index);
@@ -1919,6 +1927,8 @@ static void worker_http_connection(worker_config_t *cfg, int worker_index) {
      * "/api/worker/next?platform=ps4" and treated jobs from that queue as PS4 saves. A donor
      * console is never offered the PS4 queue, so no PS4-queue job can be claimed here. */
     const char *poll_path = "/api/worker/next?platform=ps5";
+    char poll_url[160];
+    snprintf(poll_url, sizeof(poll_url), "%s&wait=%d", poll_path, XENO_LONG_POLL_SECONDS);
 
     while (1) {
         http_response_t *resp = calloc(1, sizeof(*resp));
@@ -1926,8 +1936,9 @@ static void worker_http_connection(worker_config_t *cfg, int worker_index) {
             sleep(cfg->poll_interval);
             continue;
         }
+        time_t poll_started = time(NULL);
         int rc = http_get(cfg->server_host, cfg->server_port,
-                          poll_path, cfg->worker_key, resp);
+                          poll_url, cfg->worker_key, resp);
 
         if (rc < 0) {
             garlic_log("[Garlic] Server unreachable, retrying in %ds\n", cfg->poll_interval);
@@ -1937,9 +1948,9 @@ static void worker_http_connection(worker_config_t *cfg, int worker_index) {
         }
 
         if (resp->status == 204 || resp->status == 404) {
-            /* No jobs queued: idle until the next poll. */
+            /* No jobs queued. A server that held the request open already did the waiting: ask again at once. */
             free(resp);
-            sleep(cfg->poll_interval);
+            if (time(NULL) - poll_started < XENO_LONG_POLL_HELD_SECONDS) sleep(cfg->poll_interval);
             continue;
         }
 
@@ -2039,7 +2050,7 @@ static void worker_http_connection(worker_config_t *cfg, int worker_index) {
             jobs_since_cleanup = 0;
         }
 
-        sleep(2); /* Brief pause before next poll */
+        /* XenoSaves: no pause here (upstream slept 2 seconds): the next poll is held by the server until work exists. */
     }
 }
 
