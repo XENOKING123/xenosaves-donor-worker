@@ -357,6 +357,84 @@ int http_download_to_file(const char *host, int port, const char *path,
     return status;
 }
 
+/* XenoSaves: the result is sent in pieces of XENO_UPLOAD_PIECE bytes over XENO_UPLOAD_STREAMS connections at once. */
+#define XENO_UPLOAD_PIECE   (256 * 1024)
+#define XENO_UPLOAD_STREAMS 6
+#define XENO_ZERO_LIST_MAX  8000
+
+typedef struct {
+    const char *host;
+    int port;
+    const char *base_path;
+    const char *upload_id;
+    const char *key;
+    int fd;
+    int64_t file_size;
+    int piece;
+    int total_chunks;
+    unsigned char *skip;    /* skip[i] = 1: piece i is all zero and is not sent (named in "complete" instead) */
+    int next;               /* the next piece nobody has taken (under mu) */
+    int failed;             /* set when a piece could not be sent after 3 tries (under mu) */
+    pthread_mutex_t mu;
+} xeno_upload_t;
+
+static void *xeno_upload_worker(void *arg) {
+    xeno_upload_t *c = (xeno_upload_t *)arg;
+    char *buf = malloc((size_t)c->piece);
+    http_response_t *resp = calloc(1, sizeof(*resp));
+    if (!buf || !resp) {
+        free(buf);
+        free(resp);
+        pthread_mutex_lock(&c->mu);
+        c->failed = 1;
+        pthread_mutex_unlock(&c->mu);
+        return NULL;
+    }
+    for (;;) {
+        pthread_mutex_lock(&c->mu);
+        int i = (c->failed || c->next >= c->total_chunks) ? -1 : c->next++;
+        pthread_mutex_unlock(&c->mu);
+        if (i < 0) break;
+        if (c->skip && c->skip[i]) continue;
+
+        int len = c->piece;
+        if ((int64_t)(i + 1) * c->piece > c->file_size)
+            len = (int)(c->file_size - (int64_t)i * c->piece);
+        int got = 0;
+        while (got < len) {
+            ssize_t n = pread(c->fd, buf + got, (size_t)(len - got), (off_t)((int64_t)i * c->piece + got));
+            if (n <= 0) break;
+            got += (int)n;
+        }
+        int ok = 0;
+        if (got == len) {
+            char chunk_path[MAX_PATH_LEN];
+            snprintf(chunk_path, sizeof(chunk_path), "%s/chunk/%d?upload_id=%s", c->base_path, i, c->upload_id);
+            for (int attempt = 0; attempt < 3; attempt++) {
+                if (http_post_binary(c->host, c->port, chunk_path, buf, len, c->key, resp) == 0 && resp->status == 200) {
+                    ok = 1;
+                    break;
+                }
+                garlic_log("[Garlic] Chunk %d/%d attempt %d failed, retrying...\n", i + 1, c->total_chunks, attempt + 1);
+                sleep(1 << attempt);
+            }
+        } else {
+            garlic_log("[Garlic] Short read on chunk %d\n", i);
+        }
+        if (!ok) {
+            garlic_log("[Garlic] Chunk %d/%d failed after 3 attempts\n", i + 1, c->total_chunks);
+            pthread_mutex_lock(&c->mu);
+            c->failed = 1;
+            pthread_mutex_unlock(&c->mu);
+            break;
+        }
+        garlic_log("[Garlic] Chunk %d/%d uploaded (%d bytes)\n", i + 1, c->total_chunks, len);
+    }
+    free(buf);
+    free(resp);
+    return NULL;
+}
+
 int http_upload_file_chunked(const char *host, int port,
                              const char *base_path, const char *src_path,
                              const char *worker_key) {
@@ -367,97 +445,158 @@ int http_upload_file_chunked(const char *host, int port,
     int fd = open(src_path, O_RDONLY);
     if (fd < 0) return -1;
 
-    /* Step 1: Init chunked upload */
-    char init_body[128];
-    snprintf(init_body, sizeof(init_body), "{\"total_size\":%lld}", (long long)file_size);
+    /* Step 1: Init chunked upload.
+     * XenoSaves: ask for smaller pieces so several can be sent at the same time. One TCP stream from the console is
+     * what limited the result upload to about 0.4 MB/s; the server answers with the piece size it will use. A server
+     * that does not know the field answers without it (and expects CHUNK_SIZE pieces): then one stream, as before. */
+    char init_body[160];
+    snprintf(init_body, sizeof(init_body), "{\"total_size\":%lld,\"chunk_size\":%d}",
+             (long long)file_size, XENO_UPLOAD_PIECE);
 
     char init_path[MAX_PATH_LEN];
     snprintf(init_path, sizeof(init_path), "%s/init", base_path);
 
-    http_response_t resp;
-    if (http_post_json(host, port, init_path, init_body, worker_key, &resp) < 0 ||
-        resp.status != 200) {
+    http_response_t *resp = calloc(1, sizeof(*resp));
+    if (!resp) {
         close(fd);
-        garlic_log("[Garlic] Chunk init failed (status=%d)\n", resp.status);
+        return -1;
+    }
+    if (http_post_json(host, port, init_path, init_body, worker_key, resp) < 0 ||
+        resp->status != 200) {
+        close(fd);
+        garlic_log("[Garlic] Chunk init failed (status=%d)\n", resp->status);
+        free(resp);
         return -1;
     }
 
     char upload_id[128];
-    if (json_get_string(resp.body, "upload_id", upload_id, sizeof(upload_id)) < 0) {
+    if (json_get_string(resp->body, "upload_id", upload_id, sizeof(upload_id)) < 0) {
         close(fd);
         garlic_log("[Garlic] No upload_id in init response\n");
+        free(resp);
         return -1;
     }
 
-    /* Step 2: Upload chunks */
-    int total_chunks = (file_size + CHUNK_SIZE - 1) / CHUNK_SIZE;
-    char *chunk_buf = malloc(CHUNK_SIZE);
-    if (!chunk_buf) {
-        close(fd);
-        return -1;
+    int piece = CHUNK_SIZE;
+    int streams = 1;
+    int can_skip = 0;
+    {
+        int answered = 0;
+        if (json_get_int(resp->body, "chunk_size", &answered) == 0 && answered == XENO_UPLOAD_PIECE) {
+            piece = XENO_UPLOAD_PIECE;
+            streams = XENO_UPLOAD_STREAMS;
+            json_get_bool(resp->body, "zero_pieces", &can_skip);
+        }
     }
+    free(resp);
 
-    for (int i = 0; i < total_chunks; i++) {
-        int chunk_len = CHUNK_SIZE;
-        if ((int64_t)(i + 1) * CHUNK_SIZE > file_size)
-            chunk_len = file_size - (int64_t)i * CHUNK_SIZE;
+    /* Step 2: Upload chunks, `streams` of them at a time, each on its own connection. */
+    int total_chunks = (int)((file_size + piece - 1) / piece);
+    if (streams > total_chunks) streams = total_chunks;
+    if (streams < 1) streams = 1;
+    xeno_upload_t up;
+    memset(&up, 0, sizeof(up));
+    up.host = host; up.port = port; up.base_path = base_path; up.upload_id = upload_id; up.key = worker_key;
+    up.fd = fd; up.file_size = file_size; up.piece = piece; up.total_chunks = total_chunks;
+    pthread_mutex_init(&up.mu, NULL);
 
-        /* Read chunk from file */
-        lseek(fd, (off_t)i * CHUNK_SIZE, SEEK_SET);
-        int total_read = 0;
-        while (total_read < chunk_len) {
-            ssize_t n = read(fd, chunk_buf + total_read, chunk_len - total_read);
-            if (n <= 0) break;
-            total_read += n;
-        }
-        if (total_read != chunk_len) {
-            garlic_log("[Garlic] Short read on chunk %d\n", i);
-            free(chunk_buf);
-            close(fd);
-            return -1;
-        }
-
-        char chunk_path[MAX_PATH_LEN];
-        snprintf(chunk_path, sizeof(chunk_path), "%s/chunk/%d?upload_id=%s",
-                 base_path, i, upload_id);
-
-        /* Retry up to 3 times */
-        int success = 0;
-        for (int attempt = 0; attempt < 3; attempt++) {
-            if (http_post_binary(host, port, chunk_path, chunk_buf, chunk_len,
-                                 worker_key, &resp) == 0 && resp.status == 200) {
-                success = 1;
-                break;
+    /* Pieces that are all zero are not sent: half of a fresh save image is empty. Only when the server said it takes them. */
+    char *zero_list = NULL;
+    int skipped = 0;
+    if (can_skip) {
+        up.skip = calloc((size_t)total_chunks, 1);
+        zero_list = calloc(1, XENO_ZERO_LIST_MAX + 32);
+        char *scan = malloc((size_t)piece);
+        if (up.skip && zero_list && scan) {
+            size_t used = 0;
+            int run_start = -1, run_end = -1;
+            for (int i = 0; i <= total_chunks; i++) {
+                int is_zero = 0;
+                if (i < total_chunks) {
+                    int len = piece;
+                    if ((int64_t)(i + 1) * piece > file_size) len = (int)(file_size - (int64_t)i * piece);
+                    int got = 0;
+                    while (got < len) {
+                        ssize_t n = pread(fd, scan + got, (size_t)(len - got), (off_t)((int64_t)i * piece + got));
+                        if (n <= 0) break;
+                        got += (int)n;
+                    }
+                    if (got == len) {
+                        is_zero = 1;
+                        const uint64_t *w = (const uint64_t *)scan;
+                        int words = len / 8, k = 0;
+                        for (; k < words; k++) if (w[k]) { is_zero = 0; break; }
+                        for (k = words * 8; is_zero && k < len; k++) if (scan[k]) is_zero = 0;
+                    }
+                }
+                if (is_zero) {
+                    if (run_start < 0) run_start = i;
+                    run_end = i;
+                } else if (run_start >= 0) {
+                    char item[32];
+                    int il = run_start == run_end ? snprintf(item, sizeof(item), "%s%d", used ? "," : "", run_start)
+                                                  : snprintf(item, sizeof(item), "%s%d-%d", used ? "," : "", run_start, run_end);
+                    if (used + (size_t)il <= XENO_ZERO_LIST_MAX) {
+                        memcpy(zero_list + used, item, (size_t)il);
+                        used += (size_t)il;
+                        for (int k = run_start; k <= run_end; k++) up.skip[k] = 1;
+                        skipped += run_end - run_start + 1;
+                    }
+                    run_start = -1;
+                }
             }
-            garlic_log("[Garlic] Chunk %d/%d attempt %d failed, retrying...\n",
-                   i + 1, total_chunks, attempt + 1);
-            sleep(1 << attempt);
         }
-
-        if (!success) {
-            garlic_log("[Garlic] Chunk %d/%d failed after 3 attempts\n", i + 1, total_chunks);
-            free(chunk_buf);
-            close(fd);
-            return -1;
-        }
-        garlic_log("[Garlic] Chunk %d/%d uploaded (%d bytes)\n", i + 1, total_chunks, chunk_len);
+        free(scan);
     }
+    if (skipped) garlic_log("[Garlic] %d of %d pieces are all zero and are not sent\n", skipped, total_chunks);
 
-    free(chunk_buf);
+    pthread_t threads[XENO_UPLOAD_STREAMS];
+    int started = 0;
+    for (int t = 1; t < streams; t++) {
+        pthread_attr_t attr;
+        pthread_attr_init(&attr);
+        pthread_attr_setstacksize(&attr, 512 * 1024);
+        if (pthread_create(&threads[started], &attr, xeno_upload_worker, &up) == 0) started++;
+        pthread_attr_destroy(&attr);
+    }
+    xeno_upload_worker(&up); /* this thread takes part too (and is the only one if no thread could be made) */
+    for (int t = 0; t < started; t++) pthread_join(threads[t], NULL);
+    pthread_mutex_destroy(&up.mu);
     close(fd);
+    free(up.skip);
+    if (up.failed) {
+        garlic_log("[Garlic] Chunked upload failed\n");
+        free(zero_list);
+        return -1;
+    }
 
     /* Step 3: Complete */
     char complete_path[MAX_PATH_LEN];
     snprintf(complete_path, sizeof(complete_path), "%s/complete", base_path);
 
-    char complete_body[256];
-    snprintf(complete_body, sizeof(complete_body), "{\"upload_id\":\"%s\"}", upload_id);
-
-    if (http_post_json(host, port, complete_path, complete_body, worker_key, &resp) < 0 ||
-        resp.status != 200) {
-        garlic_log("[Garlic] Chunk complete failed (status=%d)\n", resp.status);
+    http_response_t *cresp = calloc(1, sizeof(*cresp));
+    char *complete_body = malloc(256 + XENO_ZERO_LIST_MAX);
+    if (!cresp || !complete_body) {
+        free(cresp);
+        free(complete_body);
+        free(zero_list);
         return -1;
     }
+    if (skipped && zero_list && zero_list[0])
+        snprintf(complete_body, 256 + XENO_ZERO_LIST_MAX, "{\"upload_id\":\"%s\",\"zero\":\"%s\"}", upload_id, zero_list);
+    else
+        snprintf(complete_body, 256 + XENO_ZERO_LIST_MAX, "{\"upload_id\":\"%s\"}", upload_id);
+    free(zero_list);
+
+    if (http_post_json(host, port, complete_path, complete_body, worker_key, cresp) < 0 ||
+        cresp->status != 200) {
+        garlic_log("[Garlic] Chunk complete failed (status=%d)\n", cresp->status);
+        free(cresp);
+        free(complete_body);
+        return -1;
+    }
+    free(cresp);
+    free(complete_body);
 
     garlic_log("[Garlic] Chunked upload complete (%lld bytes, %d chunks)\n",
            (long long)file_size, total_chunks);

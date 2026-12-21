@@ -14,7 +14,7 @@ Based on GarlicTransfer / garlic-worker by earthonion (GPL-3.0), modified by Xen
 | --- | --- |
 | Project | `earthonion/garlic-worker` (the public volunteer worker for the Garlic save service) |
 | Commit used | `59dcf6472c31f0f48ac7976a38b34ac57521d416` ("Bump version to v1.7.9") |
-| Our version | `v1.7.9-xeno3` |
+| Our version | `v1.7.9-xeno5` |
 | Licence | GNU GPL version 3 (`LICENSE`, unchanged) |
 | Upstream prebuilt ELFs | `garlic-worker-ps5.elf`, `garlic-worker-ps4.elf`: deliberately NOT copied and never run |
 
@@ -63,7 +63,7 @@ and attribution) at the top; that is part of the counts above.
   audited local helper uses; upstream's Makefile does not strip).
 - No `WORKER_KEY := $(shell python3 ... secrets.token_hex)` line. Upstream baked a random key into every
   build; this build contains no key. The key comes from `config.ini`.
-- `WORKER_VERSION ?= v1.7.9-xeno3`.
+- `WORKER_VERSION ?= v1.7.9-xeno5`.
 - `XENO_SERVER_HOST ?=` (empty), `XENO_SERVER_PORT ?= 80`: compile-time DEFAULTS only. The `-D` for the host
   is added only when the variable is non-empty, so the default ELF contains no host name at all.
 - `XENO_LOG_STREAM ?= 0`; `=1` compiles in `-DXENO_ENABLE_LOG_STREAM` (see `main.c`).
@@ -148,7 +148,19 @@ and attribution) at the top; that is part of the counts above.
   refusal is ignored). Measured on the owner's console before this change: the input came down at about 1.2 MB/s and the
   result went up at about 0.3 MB/s while a PC on the same line moved 8 MB/s and 3.7 MB/s to the same server, which is
   what the default buffers (about 64 KB to receive, 32 KB to send) allow over a 70 ms round trip. NOT yet measured on a
-  console with the new buffers.
+  console with the new buffers. (Measured afterwards on the owner's console: the input now arrives at about 6 MB/s, but
+  the result upload stayed near 0.4 MB/s, so one stream from the console is limited by something else.)
+- v1.7.9-xeno4, result upload over several connections (the only change in that version, in `src/ps5/http.c`,
+  `http_upload_file_chunked`): the init request also says `"chunk_size":524288`. A XenoSaves server that knows the field
+  answers with `"chunk_size":524288` and then the result is sent in pieces of 512 KiB, four at a time (four connections,
+  each opened by `http_post_binary` as before; pieces are read with `pread`). A server that does not answer with exactly
+  that number (every older server) is sent 5 MiB pieces one after another, as upstream does. A piece is tried 3 times;
+  if one fails for good the upload fails as before. Nothing else about the protocol changed (init, chunk/N, complete).
+- v1.7.9-xeno5, result upload sends less (again only `http_upload_file_chunked` in `src/ps5/http.c`): the piece size is
+  256 KiB over six connections, and before sending the console looks for pieces that are all zero (about half of a new
+  save image is) and does not send them; it names them in the "complete" request (`"zero":"3-9,12"`). It does this only
+  when the init answer says `"zero_pieces":true`; an older server gets every piece. The server writes zeros in their
+  place and runs the same checks on the joined file as on any result.
 - Unchanged: `version_at_least`, every job processor (`process_ppr_derive`, `process_decrypt`, `process_encrypt`,
   `process_resign`, `process_reregion`, `process_keyset`), PFS/SFO/chives handling, all HTTP paths, all JSON
   bodies, the upload protocol.
@@ -287,7 +299,9 @@ Outputs (in `ps5-worker/dist/`, not tracked by git; each has `.sha256`, `.build.
 
 | File | Bytes | SHA-256 |
 | --- | --- | --- |
-| `xeno-donor-worker.elf` (this directory, `v1.7.9-xeno3`, no compiled-in host) | 231656 | `833fe5cc421c80f65f44bb9cd4ce9fbd697cc377921be06afd3c8d48204b1795` |
+| `xeno-donor-worker.elf` (this directory, `v1.7.9-xeno5`, no compiled-in host) | 231656 | `5c17a91db032489cc5e1aa598bbbfaf5710f8d5d6dc36ace7bb297f2278f75cd` |
+| `xeno-donor-worker.elf` (`v1.7.9-xeno4`, four connections; still accepted by the app) | 231656 | `7508372824101801fff593ce5a15ec4bb01579663a02df81793a3b0b8c3efbba` |
+| `xeno-donor-worker.elf` (`v1.7.9-xeno3`, bigger socket buffers; still accepted by the app) | 231656 | `833fe5cc421c80f65f44bb9cd4ce9fbd697cc377921be06afd3c8d48204b1795` |
 | `xeno-donor-worker.elf` (`v1.7.9-xeno2`, held polls, before the buffer change; still accepted by the app) | 231656 | `41f31f8933748032d576374dd4563b57e6b941020f3decf59552769d92173895` |
 | `xeno-donor-worker.elf` (`v1.7.9-xeno1`, the build before held polls; still accepted by the app) | 231656 | `8ebcace93e0209dc18a5e7a88b3e27204a3bd214e304a9836427a59a0cc632ee` |
 | `xeno-ps5-worker.elf` (the local helper in `ps5-worker/`, `v1.6.6-xeno1`, source unchanged) | 230672 | `c37c7f7cb07fb5c546c8d1dabe6b8efbc345edec4300a1b4e7025ece896aca55` |

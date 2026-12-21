@@ -7,9 +7,11 @@ helps that server do save work (decrypt, encrypt, re-sign, change region) for ot
 
 Based on GarlicTransfer / garlic-worker by earthonion (GPL-3.0), modified by XenoSaves.
 
-Version: `v1.7.9-xeno2` (a fork of garlic-worker v1.7.9, upstream commit `59dcf6472c31f0f48ac7976a38b34ac57521d416`). Since `v1.7.9-xeno1` the only change is that the worker asks a XenoSaves server to hold its "any work?" request open, so it takes a job the moment one exists instead of up to a minute later (see `donor/XENO-CHANGES.md`).
+Version: `v1.7.9-xeno5` (a fork of garlic-worker v1.7.9, upstream commit `59dcf6472c31f0f48ac7976a38b34ac57521d416`). Changes since `v1.7.9-xeno1` (details in `donor/XENO-CHANGES.md`):
 
-Pre-release `v1.7.9-xeno3` (source in this repository, file attached to its own pre-release): the only change since `v1.7.9-xeno2` is bigger socket buffers in `src/ps5/http.c` (`http_tcp_connect`), because on the one console it was measured on, transfers to a server 70 ms away ran at about 1.2 MB/s down and 0.3 MB/s up with the default buffers. SHA-256 of that file: `833fe5cc421c80f65f44bb9cd4ce9fbd697cc377921be06afd3c8d48204b1795` (231656 bytes; built twice, same hash). It has not been run on a console yet, so the table below still describes `v1.7.9-xeno2`.
+- `xeno2`: the worker asks a XenoSaves server to hold its "any work?" request open, so it takes a job the moment one exists instead of up to a minute later. **`xeno1` waits about a minute between checks; update from it.**
+- `xeno3`: bigger socket buffers in `src/ps5/http.c`, because transfers to a server 70 ms away ran at about 1.2 MB/s down and 0.3 MB/s up with the default buffers.
+- `xeno4` and `xeno5`: the result goes up in small pieces over several connections, and pieces that are all zero are not sent (they are named when the upload is completed; a server that does not know this still gets plain pieces). `xeno3` and `xeno4` were timed on one console; `xeno5` itself has not been timed on a console yet.
 
 Status: Tested live on one jailbroken PS5 (firmware 12.40) against one XenoSaves server on the same network: three PS5 save decrypt jobs ran through it and came back byte-identical to a trusted console, pause and revoke from the server stopped it at once, and it could be stopped and replaced afterwards. Not tested: encrypt or resign through a donor, files over 3 MB, other firmware versions, other consoles, TLS or the internet, long uptime.
 
@@ -36,7 +38,7 @@ the XenoSaves app keeps a user's saves off them until that user allows it. The o
 2. Check the file before you send it. The SHA-256 of the file in this release must be exactly:
 
    ```
-   41f31f8933748032d576374dd4563b57e6b941020f3decf59552769d92173895
+   5c17a91db032489cc5e1aa598bbbfaf5710f8d5d6dc36ace7bb297f2278f75cd
    ```
 
    Windows: `certutil -hashfile xeno-donor-worker.elf SHA256`. Linux or macOS: `sha256sum xeno-donor-worker.elf`.
@@ -145,9 +147,9 @@ detached signature was not checked.
 | | |
 | --- | --- |
 | File | `xeno-donor-worker.elf` |
-| Version | `v1.7.9-xeno2` |
+| Version | `v1.7.9-xeno5` |
 | Size | 231656 bytes |
-| SHA-256 | `41f31f8933748032d576374dd4563b57e6b941020f3decf59552769d92173895` |
+| SHA-256 | `5c17a91db032489cc5e1aa598bbbfaf5710f8d5d6dc36ace7bb297f2278f75cd` |
 
 Building it twice from two scratch folders gave this same hash both times (checked again for this version). Not checked: a build on another PC.
 

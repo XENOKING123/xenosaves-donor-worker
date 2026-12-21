@@ -19,7 +19,7 @@
 # is off unless the build is made with XENO_LOG_STREAM=1.
 
 PS5_PAYLOAD_SDK ?= /opt/ps5-payload-sdk
-WORKER_VERSION ?= v1.7.9-xeno3
+WORKER_VERSION ?= v1.7.9-xeno5
 XENO_SERVER_HOST ?=
 XENO_SERVER_PORT ?= 80
 XENO_LOG_STREAM ?= 0
